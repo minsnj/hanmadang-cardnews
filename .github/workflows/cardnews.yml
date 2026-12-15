@@ -10,6 +10,11 @@ on:
     - cron: '0 3 * * *'    # UTC 03:00 = MYT 11:00 (백업)
   workflow_dispatch:
 
+# 크롤러 트리거·수동·백업 cron이 겹쳐도 하나씩 실행 → 뒤 실행은 posted_today로 건너뜀 (중복 게시 방지)
+concurrency:
+  group: cardnews
+  cancel-in-progress: false
+
 jobs:
   post-cardnews:
     runs-on: ubuntu-latest
@@ -19,6 +24,8 @@ jobs:
     steps:
       - name: 코드 체크아웃
         uses: actions/checkout@v4
+        with:
+          ref: main   # 대기 후 실행돼도 앞 실행이 커밋한 posted_history.json을 보도록 최신 main 사용
 
       - name: Python 설정
         uses: actions/setup-python@v5
