@@ -173,6 +173,10 @@ SOURCE_MAP = {
     "hmetro.com.my":     "Harian Metro",
     "utusan.com.my":     "Utusan",
     "astroawani.com":    "Astro Awani",
+    "therakyatpost.com": "The Rakyat Post",
+    "worldofbuzz.com":   "World of Buzz",
+    "paultan.org":       "Paul Tan",
+    "soyacincau.com":    "SoyaCincau",
 }
 
 def get_source_name(url):
