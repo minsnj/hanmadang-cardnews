@@ -1004,13 +1004,23 @@ def main():
         "삼성", "LG", "현대", "기아", "롯데", "CJ", "SK", "포스코",
         "Korea", "Korean", "Koreans", "Seoul", "Busan",
         "Samsung", "Hyundai", "Kia", "Lotte",
+        "BTS", "방탄소년단",
     ]
+
+    def _kw_pattern(kw):
+        if kw.isascii():  # 영문은 단어 단위로만 (SKDS의 SK, Mont Kiara의 Kia 오탐 방지; SK하이닉스는 매칭)
+            return r"(?<![A-Za-z])" + re.escape(kw) + r"(?![A-Za-z])"
+        if kw == "현대":  # '현대화·현대적'은 현대(Hyundai)가 아님
+            return r"현대(?![화적식인])"
+        return re.escape(kw)
+
+    KR_PATTERNS = [re.compile(_kw_pattern(kw), re.I) for kw in KR_KEYWORDS]
 
     POLITICS_PENALTY = 3  # 정치 카테고리 감점 (후순위로 밀어냄)
 
     def korea_score(row):
         text = " ".join([row[3] if len(row) > 3 else "", row[4] if len(row) > 4 else ""])
-        return sum(1 for kw in KR_KEYWORDS if kw.lower() in text.lower())
+        return sum(1 for p in KR_PATTERNS if p.search(text))
 
     def select_score(row):
         score = korea_score(row)
