@@ -481,8 +481,31 @@ def card_outro(outro_img, target_date):
       </div>"""
 
 
+# 기사 카드: 제목·요약이 길어 상단 배지와 겹치면 글자를 줄이고, 최소 크기에서도 넘치면 요약 줄 수를 자른다
+FIT_JS = """
+function fitCards() {
+  document.querySelectorAll('.card-article').forEach(c => {
+    const badge = c.querySelector('.badge-wrap'), h2 = c.querySelector('.art-body h2'), p = c.querySelector('.art-body p');
+    const over = () => h2.getBoundingClientRect().top < badge.getBoundingClientRect().bottom + 20;
+    let hs = 40, ps = 20;
+    while (over() && (hs > 28 || ps > 16)) {
+      if (hs > 28) hs -= 2;
+      if (ps > 16) ps -= 1;
+      h2.style.fontSize = hs + 'px'; p.style.fontSize = ps + 'px';
+    }
+    if (over()) {
+      p.style.display = '-webkit-box'; p.style.webkitBoxOrient = 'vertical'; p.style.overflow = 'hidden';
+      let n = 8; p.style.webkitLineClamp = n;
+      while (over() && n > 2) { n--; p.style.webkitLineClamp = n; }
+    }
+  });
+}
+document.fonts.ready.then(fitCards);
+"""
+
+
 def build_html(slides_html, total, gen_time):
-    js = JS.replace("{total}", str(total))
+    js = JS.replace("{total}", str(total)) + FIT_JS
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -529,6 +552,7 @@ def export_images(html_path, total_cards, target_date):
         )
         page.goto(f"file://{html_path}", wait_until="networkidle")
         page.wait_for_timeout(1500)
+        page.evaluate("document.fonts.ready.then(fitCards)")  # 웹폰트 적용 후 겹침 맞춤 (반복 호출해도 안전)
 
         for i in range(total_cards):
             page.evaluate(f"go({i})")
