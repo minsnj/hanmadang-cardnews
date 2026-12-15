@@ -998,42 +998,9 @@ def main():
     else:
         print("   ⚠️ 전부 이전 게시와 중복 — 빈 카드뉴스 방지 위해 중복 제외 생략")
 
-    # 3. 한국-말레이시아 연관 기사 우선 정렬 후 MAX_CARDS 개 선택
-    KR_KEYWORDS = [
-        "한국", "한인", "교민", "코리아", "한류", "K-pop", "K-drama", "케이팝", "케이드라마",
-        "삼성", "LG", "현대", "기아", "롯데", "CJ", "SK", "포스코",
-        "Korea", "Korean", "Koreans", "Seoul", "Busan",
-        "Samsung", "Hyundai", "Kia", "Lotte",
-        "BTS", "방탄소년단",
-    ]
-
-    def _kw_pattern(kw):
-        if kw.isascii():  # 영문은 단어 단위로만 (SKDS의 SK, Mont Kiara의 Kia 오탐 방지; SK하이닉스는 매칭)
-            return r"(?<![A-Za-z])" + re.escape(kw) + r"(?![A-Za-z])"
-        if kw == "현대":  # '현대화·현대적'은 현대(Hyundai)가 아님
-            return r"현대(?![화적식인])"
-        return re.escape(kw)
-
-    KR_PATTERNS = [re.compile(_kw_pattern(kw), re.I) for kw in KR_KEYWORDS]
-
-    POLITICS_PENALTY = 3  # 정치 카테고리 감점 (후순위로 밀어냄)
-
-    def korea_score(row):
-        text = " ".join([row[3] if len(row) > 3 else "", row[4] if len(row) > 4 else ""])
-        return sum(1 for p in KR_PATTERNS if p.search(text))
-
-    def select_score(row):
-        score = korea_score(row)
-        category = row[1] if len(row) > 1 else ""
-        if category == "정치":
-            score -= POLITICS_PENALTY
-        return score
-
-    today_rows_sorted = sorted(today_rows, key=select_score, reverse=True)
+    # 3. 시트 순서(편집 AI가 '한인 생활 영향' 순으로 정렬)를 따르되 정치는 뒤로 미루고 MAX_CARDS 개 선택
+    today_rows_sorted = sorted(today_rows, key=lambda r: len(r) > 1 and r[1] == "정치")  # 안정 정렬: 나머지 순서 유지
     selected = today_rows_sorted[:MAX_CARDS]
-
-    kr_related = sum(1 for r in selected if korea_score(r) > 0)
-    print(f"   한국-말레이시아 연관 기사 {kr_related}개 우선 선정")
 
     # 4. 각 기사 OG 이미지 크롤링
     print(f"\n🖼  기사 이미지 크롤링 중 ({len(selected)}개)...")
