@@ -82,7 +82,7 @@ def load_posted():
             {e["title"] for e in data if e.get("title")})
 
 
-def record_posted(rows):
+def record_posted(rows, target_date):
     """선정·게시된 기사를 기록에 추가하고 오래된 항목 정리 후 저장"""
     import json
     data = []
@@ -91,11 +91,10 @@ def record_posted(rows):
             data = json.load(open(HISTORY_FILE, encoding="utf-8"))
         except Exception:
             data = []
-    today = datetime.now(MYT).strftime("%Y-%m-%d")
     for r in rows:
         url = (r[5].strip() if len(r) > 5 else "")
-        if url:
-            data.append({"date": today, "url": url,
+        if url:  # 날짜는 실행 시작일 기준 — 자정을 넘겨 끝나도 다음 날 게시를 막지 않게
+            data.append({"date": target_date, "url": url,
                          "title": _norm_title(r[2] if len(r) > 2 else "")})
     cutoff = (datetime.now(MYT) - timedelta(days=HISTORY_KEEP_DAYS)).strftime("%Y-%m-%d")
     data = [e for e in data if e.get("date", "") >= cutoff]
@@ -974,6 +973,10 @@ def post_story(image_dir, target_date, permalink, access_token, user_id, ig_post
 def main():
     target_date = sys.argv[1] if len(sys.argv) > 1 else datetime.now(MYT).strftime("%Y-%m-%d")
     print(f"\n🗓  대상 날짜: {target_date}")
+    # 게시는 07:00 MYT 이후만 — 늦게 뜬 백업 cron이 자정~새벽에 그날 몫을 먼저 올리는 것 방지 (날짜를 직접 주면 예외)
+    if len(sys.argv) <= 1 and datetime.now(MYT).hour < 7:
+        print("⏭  07:00 MYT 이전 — 게시하지 않음")
+        sys.exit(0)
 
     # 0. 멱등성: 오늘 이미 카드뉴스를 게시했으면 건너뜀 (여러 cron + 크롤러 트리거 대비)
     if posted_today(target_date):
@@ -1083,7 +1086,7 @@ def main():
     post_via_graph_api(image_dir, target_date)
 
     # 게시 성공 후에만 기록 (실패 시 기록 안 됨 → 다음 실행에서 재시도 가능)
-    record_posted(selected)
+    record_posted(selected, target_date)
 
 
 if __name__ == "__main__":
